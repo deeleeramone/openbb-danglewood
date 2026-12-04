@@ -49,6 +49,12 @@ so the hybrid never collides with a first-party OpenBB extension.
 | Calendars | earnings, IPO, splits, economic calendar, per-company calendar |
 | Other | symbol search, news (with full article body), private companies (Crunchbase data) |
 
+The Yahoo Finance equity profile includes `fiscal_year_end_month`, an English month
+name inferred from Yahoo's last fiscal year-end date, or `null` when unavailable.
+To account for 52/53-week reporting years, a close on the first three days of
+a month is assigned to the preceding month. For example, a February 1 close
+yields `January`.
+
 ## Router namespaces
 
 Always mounted: `funds`, `estimates`, `ownership`, `sectors`, `industry`, plus the

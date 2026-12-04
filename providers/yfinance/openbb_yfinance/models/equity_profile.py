@@ -1,5 +1,6 @@
 """YFinance Equity Profile Model."""
 
+from datetime import datetime, timezone
 from typing import Any
 
 from openbb_core.provider.abstract.fetcher import Fetcher
@@ -8,6 +9,37 @@ from openbb_core.provider.standard_models.equity_info import (
     EquityInfoQueryParams,
 )
 from pydantic import Field, field_validator
+
+_MONTH_NAMES = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+def _fiscal_year_end_month(timestamp: object) -> str | None:
+    """Infer the nominal closing month from Yahoo's UTC year-end timestamp."""
+    if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
+        return None
+    try:
+        end = datetime.fromtimestamp(timestamp, tz=timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+    # A 52/53-week year can close up to three days after the nominal month end.
+    month_index = end.month - 1
+    if end.day <= 3:
+        month_index -= 1
+    return _MONTH_NAMES[month_index]
 
 
 class YFinanceEquityProfileQueryParams(EquityInfoQueryParams):
@@ -43,6 +75,10 @@ class YFinanceEquityProfileData(EquityInfoData):
         "dividend_yield": "yield",
     }
 
+    fiscal_year_end_month: str | None = Field(
+        description="Nominal fiscal year-end month inferred from the last fiscal close.",
+        default=None,
+    )
     exchange_timezone: str | None = Field(
         description="The timezone of the exchange.",
         default=None,
@@ -91,7 +127,6 @@ class YFinanceEquityProfileData(EquityInfoData):
     @classmethod
     def validate_first_trade_date(cls, v):
         """Validate first stock price date."""
-        from datetime import timezone  # noqa
         from openbb_core.provider.utils.helpers import safe_fromtimestamp  # noqa
 
         return safe_fromtimestamp(v, tz=timezone.utc).date() if v else None
@@ -171,6 +206,9 @@ class YFinanceEquityProfileFetcher(
                             )
                         ] = ticker.get(field, None)
                 if result:
+                    result["fiscal_year_end_month"] = _fiscal_year_end_month(
+                        ticker.get("lastFiscalYearEnd")
+                    )
                     results.append(result)
 
         tasks = [get_one(symbol) for symbol in symbols]
