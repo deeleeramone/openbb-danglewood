@@ -138,9 +138,12 @@ class YFinanceEquityHistoricalFetcher(
         from openbb_yfinance.utils.helpers import yf_download
 
         adjusted = query.adjustment == "splits_and_dividends"
-        kwargs = {"auto_adjust": True, "back_adjust": True} if adjusted is True else {}
+        adjustment_kwargs = (
+            {"auto_adjust": True, "back_adjust": True} if adjusted is True else {}
+        )
         data = yf_download(
             symbol=query.symbol,
+            frame_reader=kwargs.get("frame_reader"),
             start_date=query.start_date,
             end_date=query.end_date,
             interval=INTERVALS_DICT[query.interval],  # ty: ignore[invalid-argument-type]
@@ -154,7 +157,7 @@ class YFinanceEquityHistoricalFetcher(
             rounding=query._rounding,
             group_by=query._group_by,
             adjusted=adjusted,
-            **kwargs,
+            **adjustment_kwargs,
         )
 
         if data.empty:

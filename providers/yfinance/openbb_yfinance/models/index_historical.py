@@ -130,6 +130,7 @@ class YFinanceIndexHistoricalFetcher(
 
         data = yf_download(
             symbol=query.symbol,
+            frame_reader=kwargs.get("frame_reader"),
             start_date=query.start_date,
             end_date=query.end_date,
             interval=INTERVALS_DICT[query.interval],  # ty: ignore[invalid-argument-type]

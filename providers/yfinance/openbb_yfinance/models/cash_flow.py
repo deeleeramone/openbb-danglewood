@@ -1,7 +1,7 @@
 """Yahoo Finance Cash Flow Statement Model."""
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from openbb_core.provider.abstract.fetcher import Fetcher
 from openbb_core.provider.standard_models.cash_flow import (
@@ -84,9 +84,17 @@ class YFinanceCashFlowStatementFetcher(
         from pandas import DataFrame
         from yfinance import Ticker
 
+        from openbb_yfinance.utils.frame_reader import read_frame
+
         period = "yearly" if query.period == "annual" else "quarterly"
-        data = Ticker(query.symbol).get_cash_flow(
-            as_dict=False, pretty=False, freq=period
+        data = read_frame(
+            lambda: cast(
+                DataFrame,
+                Ticker(query.symbol).get_cash_flow(
+                    as_dict=False, pretty=False, freq=period
+                ),
+            ),
+            kwargs.get("frame_reader"),
         )
 
         if not isinstance(data, DataFrame):

@@ -111,6 +111,7 @@ class YFinanceCryptoHistoricalFetcher(
 
         data = yf_download(
             symbols,
+            frame_reader=kwargs.get("frame_reader"),
             start_date=query.start_date,
             end_date=query.end_date,
             interval=INTERVALS_DICT.get(query.interval, "1d"),  # ty: ignore[invalid-argument-type]

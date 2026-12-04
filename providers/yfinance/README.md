@@ -34,6 +34,40 @@ The matching router namespace (`equity`, `etf`, `derivatives`, `index`, `crypto`
 `currency`, `news`, `economy`) is only mounted when that companion extension is *absent*,
 so the hybrid never collides with a first-party OpenBB extension.
 
+## Reading SDK frames from a Python host
+
+A Python host can supply a synchronous frame reader for equity, ETF, index,
+currency, crypto and futures history, or for income statements, balance sheets
+and cash flow statements. Pass the installed model key and the usual query.
+For example, this call counts the columns in a statement before OpenBB applies
+the requested period limit and normalizes the metric names:
+
+```python
+from openbb_yfinance import fetch_with_frame_reader, yfinance_provider
+
+def read_statement(fetch):
+    frame = fetch()
+    print(len(frame.columns))
+    return frame
+
+models = yfinance_provider.fetcher_dict
+model = "IncomeStatement" if "IncomeStatement" in models else "YfIncomeStatement"
+rows = await fetch_with_frame_reader(model, {"symbol": "AAPL", "limit": 1}, read_statement)
+```
+
+The reader receives one zero-argument SDK callback. It can reserve acquisition
+before calling it, retain the resulting DataFrame, or return a previously
+retained frame without contacting Yahoo. The fetcher projects the returned
+frame. Statement frames retain the original metric and reporting-period axes.
+History frames retain the SDK date index and column layout, including ticker
+levels in multi-index download results.
+
+The host supplies any storage, serialization, request identity and receipt
+handling. Bind replay to the model, effective query and account scope. The
+entry point rejects unsupported models before acquisition. This interface
+observes decoded SDK results only. Yahoo HTTP responses and internal retries
+are outside its scope.
+
 ## Data coverage
 
 | Area | Examples |

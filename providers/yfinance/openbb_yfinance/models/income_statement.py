@@ -86,9 +86,14 @@ class YFinanceIncomeStatementFetcher(
         )
         from yfinance import Ticker
 
+        from openbb_yfinance.utils.frame_reader import read_frame
+
         period = "yearly" if query.period == "annual" else "quarterly"
-        data = Ticker(query.symbol).get_income_stmt(
-            as_dict=False, pretty=False, freq=period
+        data = read_frame(
+            lambda: Ticker(query.symbol).get_income_stmt(
+                as_dict=False, pretty=False, freq=period
+            ),
+            kwargs.get("frame_reader"),
         )
 
         if data is None:

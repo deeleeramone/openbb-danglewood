@@ -1,6 +1,7 @@
 """Yahoo Finance provider module."""
 
 from importlib.util import find_spec
+from typing import Any
 
 from openbb_core.provider.abstract.provider import Provider
 
@@ -84,6 +85,7 @@ from openbb_yfinance.models.sector_top_funds import YFinanceSectorTopFundsFetche
 from openbb_yfinance.models.share_statistics import YFinanceShareStatisticsFetcher
 from openbb_yfinance.models.symbol_search import YFinanceSymbolSearchFetcher
 from openbb_yfinance.models.yf_news import YFinanceNewsFetcher
+from openbb_yfinance.utils.frame_reader import FrameReader
 
 
 def _disable_yfinance_disk_caches() -> None:
@@ -250,3 +252,24 @@ financial markets and assets.""",
     },
     repr_name="Yahoo Finance",
 )
+
+
+async def fetch_with_frame_reader(
+    model: str, params: dict[str, Any], reader: FrameReader
+):
+    """Fetch a registered model through a host-supplied SDK frame reader."""
+    fetcher = yfinance_provider.fetcher_dict.get(model)
+    if fetcher not in {
+        YFinanceBalanceSheetFetcher,
+        YFinanceCashFlowStatementFetcher,
+        YFinanceCryptoHistoricalFetcher,
+        YFinanceCurrencyHistoricalFetcher,
+        YFinanceEquityHistoricalFetcher,  # Also registered for ETF history.
+        YFinanceFuturesHistoricalFetcher,
+        YFinanceIncomeStatementFetcher,
+        YFinanceIndexHistoricalFetcher,
+    }:
+        raise ValueError(f"Model {model!r} does not support a frame reader")
+    if not callable(reader):
+        raise TypeError("A callable frame reader is required")
+    return await fetcher.fetch_data(params, frame_reader=reader)

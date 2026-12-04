@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from openbb_core.provider.utils.errors import EmptyDataError
 
+from openbb_yfinance.utils.frame_reader import FrameReader, read_frame
 from openbb_yfinance.utils.references import INTERVALS, MONTHS, PERIODS
 
 if TYPE_CHECKING:
@@ -642,6 +643,8 @@ def yf_download(
     rounding: bool = False,
     group_by: Literal["ticker", "column"] = "ticker",
     adjusted: bool = False,
+    *,
+    frame_reader: FrameReader | None = None,
     **kwargs: Any,
 ) -> DataFrame:
     """Get yFinance OHLC data for any ticker and interval available."""
@@ -673,23 +676,29 @@ def yf_download(
     if session and hasattr(session, "proxies") and session.proxies:
         kwargs["proxy"] = session.proxies
 
+    def fetch() -> DataFrame:
+        try:
+            return yf.download(
+                tickers=symbol,
+                start=_start_date,
+                end=None,
+                interval=interval,
+                prepost=prepost,
+                actions=actions,
+                progress=progress,
+                ignore_tz=ignore_tz,
+                keepna=keepna,
+                repair=repair,
+                rounding=rounding,
+                group_by=group_by,
+                threads=False,
+                **kwargs,
+            )
+        except ValueError as exc:
+            raise EmptyDataError() from exc
+
+    data = read_frame(fetch, frame_reader)
     try:
-        data = yf.download(
-            tickers=symbol,
-            start=_start_date,
-            end=None,
-            interval=interval,
-            prepost=prepost,
-            actions=actions,
-            progress=progress,
-            ignore_tz=ignore_tz,
-            keepna=keepna,
-            repair=repair,
-            rounding=rounding,
-            group_by=group_by,
-            threads=False,
-            **kwargs,
-        )
         if hasattr(data.index, "tz") and data.index.tz is not None:
             data = data.tz_convert(None)
 
