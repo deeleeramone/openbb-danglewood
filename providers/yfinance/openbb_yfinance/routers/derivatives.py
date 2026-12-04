@@ -1,4 +1,4 @@
-"""Yahoo Finance standalone Derivatives router (options analysis + futures).
+"""Yahoo Finance derivatives router (options analysis + futures).
 
 Table views (chains, underlying, straddle, strangle) are OpenBB commands.
 Chart views (smile, surface, stats, term_structure) are plotly "chart" widgets:
@@ -25,10 +25,13 @@ from openbb_core.app.service.system_service import SystemService
 from openbb_core.provider.abstract.data import Data
 from pydantic import Field
 
+from openbb_yfinance import DERIVATIVES_INSTALLED
+
 _logger = logging.getLogger(__name__)
 
 router = Router(prefix="", description="Yahoo Finance derivatives data.")
 options_router = Router(prefix="/options", description="Options analysis.")
+chains_router = Router(prefix="/options", description="Standalone options chains.")
 futures_router = Router(prefix="/futures", description="Futures data.")
 
 # Built from the configured API prefix; the options views are served at
@@ -279,7 +282,7 @@ async def get_tickers(
     return []
 
 
-@options_router.command(methods=["GET"])
+@chains_router.command(methods=["GET"])
 async def chains(
     symbol: Annotated[str, _symbol_query()] = "AAPL",
     expiry: Annotated[
@@ -571,4 +574,6 @@ async def curve(
 
 
 router.include_router(options_router)
-router.include_router(futures_router)
+if not DERIVATIVES_INSTALLED:
+    router.include_router(chains_router)
+    router.include_router(futures_router)

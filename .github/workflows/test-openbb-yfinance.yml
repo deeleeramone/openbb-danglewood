@@ -121,3 +121,9 @@ jobs:
         run: |
           rm -rf openbb_yfinance
           pytest tests -m "not integration" --cov=openbb_yfinance --cov-report=term-missing
+
+      - name: Check options discovery with the derivatives extension
+        if: matrix.os == 'ubuntu-latest' && matrix.python_version == '3.12'
+        run: |
+          uv pip install --system 'openbb-derivatives>=2,<3'
+          pytest tests/test_yfinance_options_discovery.py

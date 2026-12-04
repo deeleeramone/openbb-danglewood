@@ -57,6 +57,8 @@ def _remap_widget_id(widget_id: str, installed: dict[str, bool]) -> str:
         return widget_id
     namespace = widget_id.split("_", 1)[0]
     if namespace in installed and not installed[namespace]:
+        if widget_id == "derivatives_options_chains_yfinance_obb":
+            return "yfinance_derivatives_options_chains_custom_obb"
         return f"yfinance_{widget_id}"
     return widget_id
 

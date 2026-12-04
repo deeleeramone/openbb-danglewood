@@ -30,7 +30,7 @@ the command. The companion extensions detected at import time are:
 `openbb-equity`, `openbb-etf`, `openbb-derivatives`, `openbb-index`, `openbb-crypto`,
 `openbb-currency`, `openbb-news`, and `openbb-economy`.
 
-The matching router namespace (`equity`, `etf`, `derivatives`, `index`, `crypto`,
+The matching router namespace (`equity`, `etf`, `index`, `crypto`,
 `currency`, `news`, `economy`) is only mounted when that companion extension is *absent*,
 so the hybrid never collides with a first-party OpenBB extension.
 
@@ -55,7 +55,12 @@ Always mounted: `funds`, `estimates`, `ownership`, `sectors`, `industry`, plus t
 top-level `search`, `news`, `private_companies`, and `company_calendar` commands.
 
 Mounted only when the matching companion extension is **not** installed: `equity`,
-`etf`, `derivatives`, `index`, `crypto`, `currency`, `news`, `economy`.
+`etf`, `index`, `crypto`, `currency`, `news`, `economy`.
+
+The seven Yahoo options analytics and their expiry/strike selector always live under
+`/yfinance/derivatives/options`. With `openbb-derivatives` installed, use the
+standard `/derivatives` routes for options chains and futures. Standalone installs
+serve the chain table and futures under `/yfinance/derivatives`.
 
 ## Interactive widgets
 

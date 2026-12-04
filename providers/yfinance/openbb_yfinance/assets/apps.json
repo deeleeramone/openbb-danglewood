@@ -179,7 +179,7 @@
             ]
           },
           {
-            "i": "yfinance_derivatives_options_chains_custom_obb",
+            "i": "derivatives_options_chains_yfinance_obb",
             "x": 0,
             "y": 68,
             "w": 40,

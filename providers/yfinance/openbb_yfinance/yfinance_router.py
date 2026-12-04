@@ -20,13 +20,13 @@ from openbb_core.app.service.system_service import SystemService
 from openbb_yfinance import (
     CRYPTO_INSTALLED,
     CURRENCY_INSTALLED,
-    DERIVATIVES_INSTALLED,
     ECONOMY_INSTALLED,
     EQUITY_INSTALLED,
     ETF_INSTALLED,
     INDEX_INSTALLED,
     NEWS_INSTALLED,
 )
+from openbb_yfinance.routers.derivatives import router as derivatives_router
 from openbb_yfinance.routers.estimates import router as estimates_router
 from openbb_yfinance.routers.funds import router as funds_router
 from openbb_yfinance.routers.industry import router as industry_router
@@ -248,6 +248,7 @@ async def company_calendar(
     return await OBBject.from_query(Query(**locals()))
 
 
+router.include_router(derivatives_router, prefix="/derivatives")
 router.include_router(funds_router, prefix="/funds")
 router.include_router(estimates_router, prefix="/estimates")
 router.include_router(ownership_router, prefix="/ownership")
@@ -263,11 +264,6 @@ if not ETF_INSTALLED:
     from openbb_yfinance.routers.etf import router as etf_router
 
     router.include_router(etf_router, prefix="/etf")
-
-if not DERIVATIVES_INSTALLED:
-    from openbb_yfinance.routers.derivatives import router as derivatives_router
-
-    router.include_router(derivatives_router, prefix="/derivatives")
 
 if not INDEX_INSTALLED:
     from openbb_yfinance.routers.index import router as index_router
