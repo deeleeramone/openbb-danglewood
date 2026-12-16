@@ -165,11 +165,14 @@ class YFinanceEquityProfileFetcher(
             if ticker:
                 for field in fields:
                     if field in ticker:
-                        result[
-                            field.replace("dividendYield", "dividend_yield").replace(
-                                "issueType", "issue_type"
-                            )
-                        ] = ticker.get(field, None)
+                        if field == "dividendYield":
+                            # Yahoo's separate fund "yield" field already contains a fraction.
+                            if ticker[field] is not None:
+                                result["dividend_yield"] = float(ticker[field]) / 100
+                            continue
+                        result[field.replace("issueType", "issue_type")] = ticker.get(
+                            field, None
+                        )
                 if result:
                     results.append(result)
 

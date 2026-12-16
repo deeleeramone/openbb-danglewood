@@ -215,11 +215,11 @@ class YFinanceKeyMetricsData(KeyMetricsData):
         description="Currency in which the data is presented.",
     )
 
-    @field_validator("dividend_yield_5y_avg")
+    @field_validator("dividend_yield", "dividend_yield_5y_avg")
     @classmethod
     def normalize_percent(cls, v: float):
         """Normalize the percent values."""
-        return float(v) / 100 if v else None
+        return float(v) / 100 if v is not None else None
 
 
 class YFinanceKeyMetricsFetcher(
