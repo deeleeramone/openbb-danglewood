@@ -25,6 +25,9 @@ class YFinanceCalendarEarningsQueryParams(CalendarEarningsQueryParams):
 class YFinanceCalendarEarningsData(CalendarEarningsData):
     """YFinance Earnings Calendar Data."""
 
+    eps_actual: float | None = Field(
+        default=None, description="Earnings per share reported for this event."
+    )
     market_cap: float | None = Field(
         default=None, description="Market capitalization of the entity."
     )
@@ -100,7 +103,7 @@ class YFinanceCalendarEarningsFetcher(
                         "report_date": to_datetime(report).date(),
                         "symbol": str(symbol).upper(),
                         "name": _first(row, "Company", "Company Name"),
-                        "eps_previous": _first(row, "Reported EPS"),
+                        "eps_actual": _first(row, "Reported EPS"),
                         "eps_consensus": _first(row, "EPS Estimate"),
                         "market_cap": _first(row, "Marketcap", "Market Cap (Intraday)"),
                         "timing": _first(row, "Timing"),
