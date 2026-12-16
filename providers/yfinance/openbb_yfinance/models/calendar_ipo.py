@@ -50,7 +50,10 @@ class YFinanceCalendarIpoFetcher(
     @staticmethod
     def transform_query(params: dict[str, Any]) -> YFinanceCalendarIpoQueryParams:
         """Transform the query."""
-        return YFinanceCalendarIpoQueryParams(**params)
+        query = YFinanceCalendarIpoQueryParams(**params)
+        if query.limit is not None and query.limit < 1:
+            raise ValueError("The IPO limit must be positive.")
+        return query
 
     @staticmethod
     def extract_data(
@@ -62,11 +65,41 @@ class YFinanceCalendarIpoFetcher(
         from openbb_core.provider.utils.errors import EmptyDataError
         from yfinance import Calendars
 
-        df = Calendars(
-            start=query.start_date, end=query.end_date
-        ).get_ipo_info_calendar()
+        ticker = (query.symbol or "").strip().upper()
+        calendar = Calendars
+        if ticker:
+            from yfinance.calendars import CalendarQuery
+
+            # Preserve Yahoo's date alternatives and apply the ticker before the row cap.
+            class SymbolCalendar(Calendars):
+                """Constrain the compound date query before Yahoo applies its limit."""
+
+                def _get_data(
+                    self, calendar_type, query, limit=12, offset=0, force=False
+                ):
+                    match = CalendarQuery("eq", ["ticker", ticker])
+                    return super()._get_data(
+                        calendar_type=calendar_type,
+                        query=CalendarQuery("and", [query, match]),
+                        limit=limit,
+                        offset=offset,
+                        force=force,
+                    )
+
+            calendar = SymbolCalendar
+        df = calendar(start=query.start_date, end=query.end_date).get_ipo_info_calendar(
+            limit=min(100, query.limit or 100)
+        )
         if df is None or df.empty:
             raise EmptyDataError()
+        if df.index.name == "Symbol" and "Symbol" not in df.columns:
+            df = df.reset_index()
+        if ticker:
+            if "Symbol" not in df.columns:
+                raise EmptyDataError()
+            df = df[df["Symbol"].astype("string").str.upper() == ticker]
+            if df.empty:
+                raise EmptyDataError()
         return df.to_dict("records")
 
     @staticmethod
