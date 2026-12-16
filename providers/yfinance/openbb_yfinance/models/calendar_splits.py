@@ -1,5 +1,6 @@
 """Yahoo Finance Splits Calendar Model."""
 
+from math import isfinite
 from typing import Any
 
 from openbb_core.provider.abstract.fetcher import Fetcher
@@ -20,6 +21,8 @@ class YFinanceCalendarSplitsQueryParams(CalendarSplitsQueryParams):
 class YFinanceCalendarSplitsData(CalendarSplitsData):
     """YFinance Splits Calendar Data."""
 
+    numerator: float | None = Field(description="Numerator of the stock split.")
+    denominator: float | None = Field(description="Denominator of the stock split.")
     symbol: str | None = Field(default=None, description="The ticker symbol.")
     name: str | None = Field(default=None, description="The name of the company.")
     optionable: bool | None = Field(
@@ -47,10 +50,30 @@ class YFinanceCalendarSplitsFetcher(
         from openbb_core.provider.utils.errors import EmptyDataError
         from yfinance import Calendars
 
-        df = Calendars(start=query.start_date, end=query.end_date).get_splits_calendar()
-        if df is None or df.empty:
+        calendar = Calendars(start=query.start_date, end=query.end_date)
+        rows = []
+        pages = []
+        # Yahoo defaults to 12 and caps each response at 100. Never publish
+        # a plausible partial calendar if paging stalls or exceeds the budget.
+        for offset in range(0, 2001, 100):
+            df = calendar.get_splits_calendar(limit=100, offset=offset)
+            if df is None:
+                raise ValueError("Missing Yahoo splits page")
+            if df.empty:
+                break
+            if offset >= 2000:
+                raise ValueError("Too many split events. Narrow the date range.")
+            if any(df.equals(page) for page in pages):
+                raise ValueError("Repeated Yahoo splits page")
+            pages.append(df)
+            if df.index.name == "Symbol" and "Symbol" not in df.columns:
+                df = df.reset_index()
+            rows.extend(df.to_dict("records"))
+            if len(df) < 100:
+                break
+        if not rows:
             raise EmptyDataError()
-        return df.to_dict("records")
+        return rows
 
     @staticmethod
     def transform_data(
@@ -73,14 +96,19 @@ class YFinanceCalendarSplitsFetcher(
             denominator = _val(row.get("Old Share Worth"))
             if date is None or numerator is None or denominator is None:
                 continue
+            numerator, denominator = float(numerator), float(denominator)
+            if not all(
+                isfinite(term) and term > 0 for term in (numerator, denominator)
+            ):
+                numerator = denominator = None
             results.append(
                 YFinanceCalendarSplitsData.model_validate(
                     {
                         "date": to_datetime(date).date(),
                         "symbol": _val(row.get("Symbol")),
                         "name": _val(row.get("Company")),
-                        "numerator": float(numerator),
-                        "denominator": float(denominator),
+                        "numerator": numerator,
+                        "denominator": denominator,
                         "optionable": _val(row.get("Optionable")),
                     }
                 )
